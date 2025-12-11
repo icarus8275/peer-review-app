@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Courses collection - allow all access
+    match /courses/{courseId} {
+      allow read, write: if true;
+    }
+    
+    // Students collection - allow all access
+    match /students/{studentId} {
+      allow read, write: if true;
+    }
+    
+    // Groups collection - allow all access
+    match /groups/{groupId} {
+      allow read, write: if true;
+    }
+    
+    // Reviews collection - allow all access
+    match /reviews/{reviewId} {
+      allow read, write: if true;
+    }
+  }
+}
+
+// Note: These rules allow open access for simplicity.
+// For production, consider implementing authentication and
+// restricting write access based on user roles.
+
