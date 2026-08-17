@@ -52,7 +52,7 @@ function GroupManagement({ courseId, students, onGroupsChange, groups, setGroups
     if (result.success) {
       resetForm();
       loadGroups();
-      onGroupsChange();
+      onGroupsChange?.();
     } else {
       setError(result.error);
     }
@@ -73,7 +73,7 @@ function GroupManagement({ courseId, students, onGroupsChange, groups, setGroups
     
     if (result.success) {
       loadGroups();
-      onGroupsChange();
+      onGroupsChange?.();
     } else {
       setError(result.error);
     }

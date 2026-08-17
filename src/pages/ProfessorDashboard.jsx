@@ -1,20 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import CourseManagement from './professor/CourseManagement';
-import StudentManagement from './professor/StudentManagement';
-import GroupManagement from './professor/GroupManagement';
-import ReviewResults from './professor/ReviewResults';
-import RubricManagement from './professor/RubricManagement';
+import React, { useEffect, useState } from 'react';
+import { useSession } from '../context/SessionContext';
+import { getGroupsByCourse, getStudentsByCourse } from '../services/firebaseService';
+import StudentManagement from '../components/professor/StudentManagement';
+import GroupManagement from '../components/professor/GroupManagement';
+import ReviewResults from '../components/professor/ReviewResults';
+import RubricManagement from '../components/professor/RubricManagement';
 
-function ProfessorDashboard({ course, onLogout }) {
+function ProfessorDashboard() {
+  const { course } = useSession();
   const [activeTab, setActiveTab] = useState('students');
   const [students, setStudents] = useState([]);
   const [groups, setGroups] = useState([]);
   const [currentRubric, setCurrentRubric] = useState(course.rubric || []);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  const handleRefresh = () => {
-    setRefreshTrigger(prev => prev + 1);
-  };
+  useEffect(() => {
+    const loadCourseData = async () => {
+      const [studentsResult, groupsResult] = await Promise.all([
+        getStudentsByCourse(course.id),
+        getGroupsByCourse(course.id),
+      ]);
+      if (studentsResult.success) setStudents(studentsResult.students);
+      if (groupsResult.success) setGroups(groupsResult.groups);
+    };
+    loadCourseData();
+  }, [course.id]);
 
   return (
     <div className="dashboard">
@@ -24,25 +33,25 @@ function ProfessorDashboard({ course, onLogout }) {
       </div>
 
       <div className="tabs">
-        <button 
+        <button
           className={`tab ${activeTab === 'rubric' ? 'active' : ''}`}
           onClick={() => setActiveTab('rubric')}
         >
           Rubric
         </button>
-        <button 
+        <button
           className={`tab ${activeTab === 'students' ? 'active' : ''}`}
           onClick={() => setActiveTab('students')}
         >
           Students
         </button>
-        <button 
+        <button
           className={`tab ${activeTab === 'groups' ? 'active' : ''}`}
           onClick={() => setActiveTab('groups')}
         >
           Groups
         </button>
-        <button 
+        <button
           className={`tab ${activeTab === 'results' ? 'active' : ''}`}
           onClick={() => setActiveTab('results')}
         >
@@ -52,7 +61,7 @@ function ProfessorDashboard({ course, onLogout }) {
 
       <div className="tab-content">
         {activeTab === 'rubric' && (
-          <RubricManagement 
+          <RubricManagement
             courseId={course.id}
             initialRubric={currentRubric}
             onRubricUpdate={setCurrentRubric}
@@ -60,26 +69,24 @@ function ProfessorDashboard({ course, onLogout }) {
         )}
 
         {activeTab === 'students' && (
-          <StudentManagement 
-            courseId={course.id} 
-            onStudentsChange={handleRefresh}
+          <StudentManagement
+            courseId={course.id}
             students={students}
             setStudents={setStudents}
           />
         )}
-        
+
         {activeTab === 'groups' && (
-          <GroupManagement 
+          <GroupManagement
             courseId={course.id}
             students={students}
-            onGroupsChange={handleRefresh}
             groups={groups}
             setGroups={setGroups}
           />
         )}
-        
+
         {activeTab === 'results' && (
-          <ReviewResults 
+          <ReviewResults
             courseId={course.id}
             students={students}
           />
@@ -90,4 +97,3 @@ function ProfessorDashboard({ course, onLogout }) {
 }
 
 export default ProfessorDashboard;
-

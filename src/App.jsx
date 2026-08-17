@@ -1,84 +1,76 @@
-import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import AccessCodeLogin from './components/AccessCodeLogin';
-import ProfessorDashboard from './components/ProfessorDashboard';
-import StudentDashboard from './components/StudentDashboard';
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { SessionProvider, useSession } from './context/SessionContext';
+import AppHeader from './components/layout/AppHeader';
+import LoginPage from './pages/LoginPage';
+import GuidePage from './pages/GuidePage';
+import ProfessorDashboard from './pages/ProfessorDashboard';
+import StudentDashboard from './pages/StudentDashboard';
 import './App.css';
 
-function App() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [currentCourse, setCurrentCourse] = useState(null);
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
-  const handleLogin = (user, course) => {
-    setCurrentUser(user);
-    setCurrentCourse(course);
-  };
+function RoleRoute({ role, children }) {
+  const { user } = useSession();
 
-  const handleLogout = () => {
-    setCurrentUser(null);
-    setCurrentCourse(null);
-  };
+  if (!user || user.role !== role) {
+    return <Navigate to="/" replace />;
+  }
 
+  return children;
+}
+
+function HomeRoute() {
+  const { user } = useSession();
+
+  if (user?.role === 'professor') {
+    return <Navigate to="/professor" replace />;
+  }
+
+  if (user?.role === 'student') {
+    return <Navigate to="/student" replace />;
+  }
+
+  return <LoginPage />;
+}
+
+function AppRoutes() {
   return (
-    <Router>
-      <div className="app">
-        <header className="app-header">
-          <h1>Team Work - Peer Review</h1>
-          {currentUser && (
-            <button onClick={handleLogout} className="logout-btn">
-              Logout
-            </button>
-          )}
-        </header>
+    <div className="app">
+      <AppHeader />
+      <Routes>
+        <Route path="/" element={<HomeRoute />} />
+        <Route path="/guide" element={<GuidePage />} />
+        <Route
+          path="/professor"
+          element={
+            <RoleRoute role="professor">
+              <ProfessorDashboard />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/student"
+          element={
+            <RoleRoute role="student">
+              <StudentDashboard />
+            </RoleRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
+  );
+}
 
-        <Routes>
-          <Route 
-            path="/" 
-            element={
-              currentUser ? (
-                currentUser.role === 'professor' ? (
-                  <Navigate to="/professor" replace />
-                ) : (
-                  <Navigate to="/student" replace />
-                )
-              ) : (
-                <AccessCodeLogin onLogin={handleLogin} />
-              )
-            } 
-          />
-          
-          <Route 
-            path="/professor" 
-            element={
-              currentUser && currentUser.role === 'professor' ? (
-                <ProfessorDashboard 
-                  course={currentCourse}
-                  onLogout={handleLogout}
-                />
-              ) : (
-                <Navigate to="/" replace />
-              )
-            } 
-          />
-          
-          <Route 
-            path="/student" 
-            element={
-              currentUser && currentUser.role === 'student' ? (
-                <StudentDashboard 
-                  course={currentCourse}
-                  studentName={currentUser.name}
-                />
-              ) : (
-                <Navigate to="/" replace />
-              )
-            } 
-          />
-        </Routes>
-      </div>
-    </Router>
+function App() {
+  return (
+    <SessionProvider>
+      <BrowserRouter basename={routerBasename}>
+        <AppRoutes />
+      </BrowserRouter>
+    </SessionProvider>
   );
 }
 
 export default App;
-

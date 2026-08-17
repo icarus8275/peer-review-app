@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { getCourseByAccessCode, createCourse, getStudentsByCourse } from '../services/firebaseService';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { createCourse, getCourseByAccessCode, getStudentsByCourse } from '../services/firebaseService';
 import { RUBRIC_CATEGORIES } from '../constants/rubric';
+import { useSession } from '../context/SessionContext';
 
-function AccessCodeLogin({ onLogin }) {
+function LoginPage() {
+  const navigate = useNavigate();
+  const { login } = useSession();
   const [accessCode, setAccessCode] = useState('');
   const [studentName, setStudentName] = useState('');
   const [courseName, setCourseName] = useState('');
   const [professorPassword, setProfessorPassword] = useState('');
   const [role, setRole] = useState('student');
-  const [professorMode, setProfessorMode] = useState('existing'); // 'existing' or 'new'
+  const [professorMode, setProfessorMode] = useState('existing');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [studentList, setStudentList] = useState([]);
@@ -19,7 +23,6 @@ function AccessCodeLogin({ onLogin }) {
     setAccessCode(code);
   };
 
-  // Load student list when student enters access code
   const handleAccessCodeChange = async (code) => {
     setAccessCode(code.toUpperCase());
     setError('');
@@ -29,7 +32,7 @@ function AccessCodeLogin({ onLogin }) {
     if (role === 'student' && code.trim().length >= 4) {
       setLoadingStudents(true);
       const result = await getCourseByAccessCode(code.toUpperCase());
-      
+
       if (result.success) {
         const studentsResult = await getStudentsByCourse(result.course.id);
         if (studentsResult.success) {
@@ -46,115 +49,92 @@ function AccessCodeLogin({ onLogin }) {
     setLoading(true);
 
     try {
-      // For professor creating new course
       if (role === 'professor' && professorMode === 'new') {
         if (!courseName.trim()) {
           setError('Please enter a course name.');
-          setLoading(false);
           return;
         }
-        
+
         if (!accessCode.trim()) {
           setError('Please enter or generate an access code.');
-          setLoading(false);
           return;
         }
 
         if (!professorPassword.trim() || professorPassword.length < 6) {
           setError('Please enter a professor password (minimum 6 characters).');
-          setLoading(false);
           return;
         }
 
-        // Create new course with default rubric
         const createResult = await createCourse(
-          courseName, 
-          accessCode, 
+          courseName,
+          accessCode,
           professorPassword,
           RUBRIC_CATEGORIES
         );
-        
+
         if (createResult.success) {
-          onLogin(
+          login(
             { role: 'professor', name: 'Professor' },
-            { 
-              id: createResult.id, 
-              name: courseName, 
-              accessCode: accessCode,
+            {
+              id: createResult.id,
+              name: courseName,
+              accessCode,
               rubric: RUBRIC_CATEGORIES
             }
           );
         } else {
           setError('Failed to create course. Access code might already exist.');
         }
-        setLoading(false);
         return;
       }
 
-      // For existing course (professor or student)
       const result = await getCourseByAccessCode(accessCode);
-      
-      if (result.success) {
-        // For professor, verify password
-        if (role === 'professor') {
-          if (!professorPassword.trim()) {
-            setError('Please enter professor password.');
-            setLoading(false);
-            return;
-          }
 
-          if (professorPassword !== result.course.professorPassword) {
-            setError('Incorrect professor password.');
-            setLoading(false);
-            return;
-          }
+      if (!result.success) {
+        setError('Invalid access code.');
+        return;
+      }
 
-          onLogin(
-            { role: 'professor', name: 'Professor' },
-            result.course
-          );
-          setLoading(false);
+      if (role === 'professor') {
+        if (!professorPassword.trim()) {
+          setError('Please enter professor password.');
           return;
         }
 
-        // For student
-        if (role === 'student') {
-          if (!studentName.trim()) {
-            setError('Please select your name.');
-            setLoading(false);
-            return;
-          }
-
-          // Verify student exists in the course
-          const studentsResult = await getStudentsByCourse(result.course.id);
-          if (studentsResult.success) {
-            const studentExists = studentsResult.students.find(
-              s => s.id === studentName
-            );
-            
-            if (!studentExists) {
-              setError('Student not found. Please contact your professor.');
-              setLoading(false);
-              return;
-            }
-
-            onLogin(
-              { 
-                role, 
-                name: studentExists.name,
-                id: studentExists.id
-              }, 
-              result.course
-            );
-          } else {
-            setError('Failed to verify student information.');
-            setLoading(false);
-            return;
-          }
+        if (professorPassword !== result.course.professorPassword) {
+          setError('Incorrect professor password.');
+          return;
         }
-      } else {
-        setError('Invalid access code.');
+
+        login({ role: 'professor', name: 'Professor' }, result.course);
+        return;
       }
+
+      if (!studentName.trim()) {
+        setError('Please select your name.');
+        return;
+      }
+
+      const studentsResult = await getStudentsByCourse(result.course.id);
+      if (!studentsResult.success) {
+        setError('Failed to verify student information.');
+        return;
+      }
+
+      const studentExists = studentsResult.students.find((s) => s.id === studentName);
+      if (!studentExists) {
+        setError('Student not found. Please contact your professor.');
+        return;
+      }
+
+      login(
+        {
+          role,
+          name: studentExists.name,
+          id: studentExists.id
+        },
+        result.course
+      );
     } catch (err) {
       setError('An error occurred during login.');
       console.error(err);
@@ -166,8 +146,16 @@ function AccessCodeLogin({ onLogin }) {
   return (
     <div className="login-container">
       <div className="login-card">
-        <h2>Login</h2>
-        
+        <div className="login-header">
+          <h2>Login</h2>
+          <button
+            onClick={() => navigate('/guide')}
+            className="btn btn-secondary guide-btn"
+          >
+            📖 User Guide
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Select Role</label>
@@ -237,7 +225,7 @@ function AccessCodeLogin({ onLogin }) {
                   required
                 />
               </div>
-              
+
               <div className="form-group">
                 <label>Professor Password</label>
                 <input
@@ -277,7 +265,7 @@ function AccessCodeLogin({ onLogin }) {
                 required
               />
               {role === 'professor' && professorMode === 'new' && (
-                <button 
+                <button
                   type="button"
                   className="btn btn-secondary"
                   onClick={generateAccessCode}
@@ -307,7 +295,7 @@ function AccessCodeLogin({ onLogin }) {
                   required
                 >
                   <option value="">-- Select your name --</option>
-                  {studentList.map(student => (
+                  {studentList.map((student) => (
                     <option key={student.id} value={student.id}>
                       {student.name}
                     </option>
@@ -324,14 +312,14 @@ function AccessCodeLogin({ onLogin }) {
 
           {error && <div className="error-message">{error}</div>}
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             className="btn btn-primary"
             disabled={loading}
           >
             {loading ? 'Processing...' : (
-              role === 'professor' && professorMode === 'new' 
-                ? 'Create Course & Login' 
+              role === 'professor' && professorMode === 'new'
+                ? 'Create Course & Login'
                 : 'Login'
             )}
           </button>
@@ -359,5 +347,4 @@ function AccessCodeLogin({ onLogin }) {
   );
 }
 
-export default AccessCodeLogin;
-
+export default LoginPage;

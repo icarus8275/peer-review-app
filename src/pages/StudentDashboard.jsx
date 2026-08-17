@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getGroupsByCourse, getStudentsByCourse } from '../services/firebaseService';
-import PeerReviewForm from './student/PeerReviewForm';
+import PeerReviewForm from '../components/student/PeerReviewForm';
+import { useSession } from '../context/SessionContext';
 
-function StudentDashboard({ course, studentName }) {
+function StudentDashboard() {
+  const { course, user } = useSession();
+  const studentName = user.name;
   const [groups, setGroups] = useState([]);
   const [students, setStudents] = useState([]);
   const [selectedGroup, setSelectedGroup] = useState(null);
@@ -15,8 +18,7 @@ function StudentDashboard({ course, studentName }) {
 
   const loadData = async () => {
     setLoading(true);
-    
-    // Load groups and students
+
     const [groupsResult, studentsResult] = await Promise.all([
       getGroupsByCourse(course.id),
       getStudentsByCourse(course.id)
@@ -28,11 +30,7 @@ function StudentDashboard({ course, studentName }) {
 
     if (studentsResult.success) {
       setStudents(studentsResult.students);
-      
-      // Find current student by name (exact match)
-      const student = studentsResult.students.find(
-        s => s.name === studentName
-      );
+      const student = studentsResult.students.find((s) => s.name === studentName);
       setCurrentStudent(student);
     }
 
@@ -41,12 +39,11 @@ function StudentDashboard({ course, studentName }) {
 
   const getGroupMembers = (group) => {
     if (!currentStudent) return [];
-    
-    // Return group members excluding the current student
+
     return group.studentIds
-      .filter(id => id !== currentStudent.id)
-      .map(id => students.find(s => s.id === id))
-      .filter(s => s); // Remove undefined
+      .filter((id) => id !== currentStudent.id)
+      .map((id) => students.find((s) => s.id === id))
+      .filter(Boolean);
   };
 
   if (loading) {
@@ -74,18 +71,18 @@ function StudentDashboard({ course, studentName }) {
       {!selectedGroup ? (
         <div className="group-selection">
           <h3>Select Your Group to Review</h3>
-          
+
           {groups.length === 0 ? (
             <p className="empty-message">No groups have been created yet.</p>
           ) : (
             <div className="groups-grid">
-              {groups.map(group => {
+              {groups.map((group) => {
                 const members = getGroupMembers(group);
                 const isMember = group.studentIds.includes(currentStudent.id);
-                
+
                 return (
-                  <div 
-                    key={group.id} 
+                  <div
+                    key={group.id}
                     className={`group-card ${isMember ? 'member' : 'other-group'}`}
                   >
                     <h4>{group.name}</h4>
@@ -96,12 +93,12 @@ function StudentDashboard({ course, studentName }) {
                     )}
                     <p>Members to review: {members.length}</p>
                     <ul className="member-list">
-                      {members.map(member => (
+                      {members.map((member) => (
                         <li key={member.id}>{member.name}</li>
                       ))}
                     </ul>
                     {isMember ? (
-                      <button 
+                      <button
                         className="btn btn-primary"
                         onClick={() => setSelectedGroup(group)}
                         disabled={members.length === 0}
@@ -109,7 +106,7 @@ function StudentDashboard({ course, studentName }) {
                         Review My Team
                       </button>
                     ) : (
-                      <button 
+                      <button
                         className="btn btn-secondary"
                         disabled
                         title="You can only review members of your own group"
@@ -141,4 +138,3 @@ function StudentDashboard({ course, studentName }) {
 }
 
 export default StudentDashboard;
-

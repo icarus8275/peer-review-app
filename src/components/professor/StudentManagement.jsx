@@ -36,7 +36,7 @@ function StudentManagement({ courseId, onStudentsChange, students, setStudents }
     if (result.success) {
       setNewStudentName('');
       loadStudents();
-      onStudentsChange();
+      onStudentsChange?.();
     } else {
       setError(result.error);
     }
@@ -62,7 +62,7 @@ function StudentManagement({ courseId, onStudentsChange, students, setStudents }
       setBulkStudents('');
       setShowBulkAdd(false);
       loadStudents();
-      onStudentsChange();
+      onStudentsChange?.();
     } else {
       setError(result.error);
     }
@@ -77,7 +77,7 @@ function StudentManagement({ courseId, onStudentsChange, students, setStudents }
     
     if (result.success) {
       loadStudents();
-      onStudentsChange();
+      onStudentsChange?.();
     } else {
       setError(result.error);
     }
