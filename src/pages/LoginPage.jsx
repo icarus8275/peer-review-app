@@ -342,6 +342,8 @@ function LoginPage() {
             <p>📌 Enter the access code provided by your professor and your name exactly as registered.</p>
           </div>
         )}
+
+        <p className="login-updated">Last updated: August 17, 2026</p>
       </div>
     </div>
   );
